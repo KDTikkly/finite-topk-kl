@@ -1,6 +1,6 @@
 # Exact finite KL risk under top-K censoring
 
-**[Read the four-page paper](paper.pdf)** · [Python reference implementation](finite_kl.py) · KDTikkly · 15 December 2026
+**[Read the four-page paper](paper.pdf)** · [Python reference implementation](finite_kl.py) · **Haoyuan Lin** · 15 December 2026
 
 Working draft. The derivations have numerical checks and await independent review.
 
