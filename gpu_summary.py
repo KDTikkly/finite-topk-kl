@@ -35,7 +35,7 @@ def summarize(doc):
                        peak=avg(lambda r:r['peak_mib']),bpt=avg(lambda r:r['history'][-1][2]),
                        equal_time=avg(lambda r:interpolate(r['history'],wall)),
                        best=avg(lambda r:min(y for _,_,y in r['history'])))
-        for goal in (7.,6.5,6.):
+        for goal in (7.5,7.25,7.,6.5,6.):
             hits = [next((t for j,t,y in r['history'] if y<=goal),None) for r in subset]
             ok = [t for t in hits if t is not None]
             summary[str(goal)] = [len(ok), round(mean(ok),5) if ok else None]
