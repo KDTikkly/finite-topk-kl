@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>老师只告诉你前两名</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf9f5;color:#203543;font:17px/1.75 system-ui,sans-serif}main{width:min(94%,740px);margin:4vh auto;padding:1rem}h1{font-size:clamp(26px,5vw,40px);letter-spacing:-.03em;line-height:1.3;margin:.3em 0}small{color:#126754;font-weight:650}label{display:flex;justify-content:space-between;font-weight:600}input{width:100%;accent-color:#127561;cursor:pointer}section{border-block:1px solid #b6c5c2;padding:1rem 0;margin-block:1.5rem}
+.row{display:grid;grid-template-columns:2rem 1fr 4.6rem;align-items:center;gap:10px;margin:.8em 0}.row>span{text-align:right;font:15px/1.65 ui-monospace,monospace}
+i{display:block;height:14px;margin:9px 0;background:#647893}i+i{background:#0b8168}b{color:#106553}p{margin:1em 0}footer{font-size:.88rem;color:#435668}
+</style>
+<main><small>TOP-K 蒸馏　 /　四个候选词</small>
+<h1>老师只告诉你前两名</h1>
+<p>老师说 A 排第一，B 排第二，A 的概率是 B 的两倍。老师没说它们加起来占多少。学生已经学会了这个比例，可它把 C 排在了哪里？</p>
+<section><label for="v">学生分给 C 的概率 <output id="pct"></output></label>
+<input type="range" min="5" max="80" step="1" value="35" id="v">
+<div>拖动滑块。D 固定为 5%，其余概率由 A 和 B 按 2∶1 分配。</div>
+<p style="font-size:.9em;color:#526481">上条 · 学生原预测　　 <b>下条 · 用老师的提示校正后</b></p>
+<div id="rows"></div>
+<strong id="verdict" aria-live="polite"></strong></section>
+<p id="explain"></p>
+<footer>这个例子只展示一次预测的校正。训练后学生独自答题时，效果要用没见过的新文本来检验。数字四舍五入后合计可能略有差异。</footer>
+</main>
+<script>
+const el=id=>document.getElementById(id), fmt=x=>(100*x).toFixed(1)+'%';
+function update(){
+ const c=+el('v').value/100, b=(.95-c)/3, q=[2*b,b,c,.05];
+ const level=Math.max(b,b**.75*c**.25);
+ const raw=[2*level,level,Math.min(c,level),.05];
+ const total=raw.reduce((x,y)=>x+y), r=raw.map(x=>x/total);
+ el('pct').textContent=fmt(c);
+ el('rows').innerHTML=q.map((x,i)=>'<div class="row"><strong>'+'ABCD'[i]+'</strong><div><i style="width:'+100*x+'%"></i><i style="width:'+100*r[i]+'%"></i></div><span>'+fmt(x)+'<br><b>'+fmt(r[i])+'</b></span></div>').join('');
+ el('verdict').textContent=c>b?'C 超过了 B，和老师给的排名冲突。':'学生的预测符合已知条件，保持原样。';
+ el('explain').textContent=c>b?'校正后 B 和 C 并列，A 仍是 B 的两倍。我们只知道 C 不能比 B 高，并不知道老师给 C 的真实概率。D 的分数没有被直接修改，换算成百分比时会略有变化。':'老师提供的信息已经用完。满足这些条件的答案有很多，学生仍有可能猜错。';
+}
+el('v').addEventListener('input',update);update();
+</script></html>
