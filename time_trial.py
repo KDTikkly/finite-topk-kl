@@ -26,7 +26,7 @@ def fit():
     return coeff
 
 
-def run(seed,mode,count,coeff,warm=False):
+def run(seed,mode,count,coeff,warm=False,stop=100000):
     torch.manual_seed(seed)
     model=b.Model().cuda()
     opt=torch.optim.AdamW(model.parameters(),lr=.0005,betas=(.9,.95),fused=True)
@@ -44,7 +44,7 @@ def run(seed,mode,count,coeff,warm=False):
     torch.cuda.synchronize()
     t=time.perf_counter()
     for j,batch in enumerate(batches,1):
-        skip=mode!='dense' and j>=start_skip and j%2==1
+        skip=mode!='dense' and start_skip<=j<=stop and j%2==1
         opt.zero_grad(set_to_none=True)
         if skip:
             skips+=1
@@ -62,7 +62,7 @@ def run(seed,mode,count,coeff,warm=False):
                     assert p.grad is None
                     p.grad=g
                 saved=None
-        elif mode in ('predict','replay','zero') and j+1>=start_skip and j%2==0 and j<count:
+        elif mode in ('predict','replay','zero') and start_skip<=j+1<=stop and j%2==0 and j<count:
             grads=[p.grad for p in prefix]
             factors=scale[int(j+1>120)] if mode=='predict' else [float(mode=='replay')]*len(prefix)
             saved=torch._foreach_mul(grads,factors)
