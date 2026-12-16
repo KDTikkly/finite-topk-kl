@@ -102,6 +102,10 @@ if __name__=='__main__':
     if '--calibrate' in sys.argv:
         alt=setup(1000)[:3]
         calibrate()
+    elif '--replicate' in sys.argv:
+        from value_support import Support
+        from value_policy import benchmark
+        benchmark(setup,block,b,Support,('dense','value','simple'),range(1051,1063),'replica_results.json')
     elif '--support' in sys.argv:
         from value_support import Support
         from value_policy import benchmark

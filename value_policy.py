@@ -54,6 +54,9 @@ def benchmark(setup,block,b,controller=Policy,modes=MODES,seeds=SEEDS,path="valu
                 torch.cuda.synchronize()
                 start=time.perf_counter()
                 act,score=policy.choose(j,last) if mode=='value' else (mode,None)
+                if mode=='simple':
+                    lo,hi=policy.bounds[j]
+                    act='freeze' if j and lo<=last<=hi else 'dense'
                 if mode=='original':
                     act,score=original.choose(j,last)
                 last=block(model,opt,prefix,batches[j:j+10],act)

@@ -34,6 +34,9 @@ def report(file='value_results.json',controller=Policy):
             if r['mode'] in ('value','original'):
                 act,score=(policy if r['mode']=='value' else original).choose(i*10,last)
                 assert act==row['action'] and all(abs(score[k]-row['score'][k])<1e-9 for k in score)
+            elif r['mode']=='simple':
+                lo,hi=policy.bounds[i*10]
+                assert row['action']==('freeze' if i and lo<=last<=hi else 'dense')
             else:
                 assert row['action']==r['mode']
             last=row['train']
@@ -55,8 +58,8 @@ def report(file='value_results.json',controller=Policy):
             if len(d)>1:
                 a=mean(d)
                 print('value minus',m,'pairs mean median wins',len(d),round(a,5),round(median(d),5),sum(z<0 for z in d))
-                if len(d) in (6,8,9):
-                    margin={6:2.571,8:2.365,9:2.306}[len(d)]*stdev(d)/math.sqrt(len(d))
+                if len(d) in (6,8,9,12):
+                    margin={6:2.571,8:2.365,9:2.306,12:2.201}[len(d)]*stdev(d)/math.sqrt(len(d))
                     print('paired t interval',round(a-margin,5),round(a+margin,5))
     return by
 
