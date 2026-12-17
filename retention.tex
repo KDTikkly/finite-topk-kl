@@ -1,0 +1,321 @@
+\documentclass[10pt,letterpaper]{article}
+\usepackage[margin=1.05in,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,xcolor,fancyhdr,hyperref,lmodern}
+\definecolor{ink}{HTML}{173150}
+\definecolor{sea}{HTML}{006C70}
+\hypersetup{colorlinks=true,urlcolor=sea,linkcolor=sea,citecolor=sea,pdftitle={When the Cutoff Moves},pdfauthor={Haoyuan Lin}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{sea}\textsf{HAOYUAN LIN \quad / \quad STATISTICAL LEARNING}}
+\fancyhead[R]{\small\color{ink}\textsf{WORKING PAPER \quad 01}}
+\fancyfoot[L]{\small\color{ink}\textit{When the Cutoff Moves}}
+\fancyfoot[R]{\small\thepage}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\renewcommand{\baselinestretch}{1.09}
+\newcommand{\E}{\mathbb E}
+\newcommand{\R}{\mathcal R}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\pr}{\mathbb P}
+\newcommand{\head}[1]{\section{\color{ink}#1}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{prop}{Proposition}
+\newtheorem{cor}{Corollary}
+\raggedbottom
+\begin{document}
+{\color{sea}\sffamily DECEMBER 2026 \quad / \quad RESEARCH DRAFT}\par
+\vspace{5pt}
+{\Huge\bfseries\color{ink} When the Cutoff Moves\par}
+{\Large\color{ink} Minimax risk under vanishing-retention data pruning\par}
+\vspace{4pt}
+{\large Haoyuan Lin}\par
+\medskip
+When I returned to my handwritten undergraduate thesis, I wanted to keep it for reasons that had little to do with the accuracy of its forecasts. I had used an LSTM to study portfolio volatility in the US and Hong Kong markets. On rereading the work, I found a much simpler question hiding inside the forecasting problem. How much of the answer was already on the page?
+
+Consider a 252-day window advanced by 30 trading days. We already know 222 of the returns in the new window. Write $A$ for those returns, $B$ for the incoming ones, and $Q(C)=\sum_{x\in C}(x-\bar x_C)^2$, counting multiplicities. Expanding about each group mean gives
+\[
+ Q(A\cup B)=Q(A)+Q(B)+\frac{222\cdot30}{252}(\bar x_A-\bar x_B)^2.
+\]
+Even before observing $B$, we have a floor of $Q(A)/252$ for the variance with divisor 252. The network could have been asked to predict only the increment above that floor.
+
+Later, while experimenting with skipping gradient computations, I kept coming back to the same question. Which observations actually add information? In data pruning, a small change in the boundary of a retained sample can remove almost all the information about a parameter. The argument below begins with that possibility. The volatility identity motivates the question and plays no role in the proofs.
+
+\medskip
+{\large\bfseries\color{sea} Abstract}\par
+We study the full-population squared prediction risk of observing the labels of the $m$ lowest scores among $n$ examples. In bounded, fixed-dimensional linear Bernoulli regression with exogenous scores, we derive a two-sided minimax bound that averages an inverse information matrix over a beta-distributed cutoff. We give a necessary and sufficient condition on a retention schedule for bounded relative risk inflation over a scalar regularity class. We characterize consistency by information below every fixed inward displacement measured in cutoff standard errors. For uniformly H\"older directional root second moments, we bound the cost of replacing the random cutoff by its population quantile. The exponent $1/2$ is sharp for uniform rate equivalence over all vanishing retention schedules. Below it, one fixed design can have diverging nominal information and nonvanishing risk. Separately, we give a counterexample to the small-retention quantifier in Theorem 2 of Ayed and Hayou \cite{ayed}.
+
+\smallskip
+{\small\color{sea}\textsf{Keywords}\quad order statistics, selective labels, random design, minimax prediction, data selection}
+\newpage
+\head{A quantifier in score-based pruning}
+Ayed and Hayou \cite{ayed} distinguish two properties at fixed retention $r$. Validity requires the full risk of a pruned empirical minimizer to approach the full optimum almost surely. Their consistency requires the pruned empirical risk of each fixed predictor to converge to its full risk. These properties can differ. Throughout this section we use their terminology and the version identified in the references.
+
+In Theorem 2 (p.~8), under universal approximation, an adapted label-dependent score and loss conditions (i)--(ii), the conclusion requires failure for \emph{every} sufficiently small positive $r$ on model spaces containing two specified parameter sets. Appendix A.4 separates the scores of two labels at a quantile. A smaller quantile can exclude both labels at the separating location. The following example tests the stronger conclusion directly.
+
+\begin{prop}\label{counter}
+There exists a nested universally approximating family and a label-dependent adapted score for which every fixed family member is valid for each $0<r\le 1/2$. At $r=3/4$ each member fails validity.
+\end{prop}
+\textbf{Construction.}
+Take $X$ uniform on $[0,1]$, $Y$ an independent fair bit, prediction range $[0,1]$, squared loss, and retain the lowest $\lfloor nr\rfloor$ values of
+\[
+ g(x,y)=x+y(x-1/2)_+.
+\]
+The input has a density, the class probability is continuous, and the loss has unique conditional minimizer $q$ at success probability $q$. The score is continuous on the square and strictly increasing in $x$ at fixed $y$. Fubini gives null level sets, and the observed score has no atoms. The labels give distinct scores throughout $x>1/2$, where both labels are possible, as required by footnote 6.
+
+For a common one-dimensional parameter space, enumerate the Bernstein polynomials with rational coefficients in $[0,1]$ in the Bernstein basis, starting with $p_0=1/2,p_1=4/9,p_2=x$. At $w=i+s$, $0\le s\le1$, set $h_w=(1-s)p_i+sp_{i+1}$. Take $W_k=[0,k]$ for integers $k\ge2$. Evaluation is jointly continuous and each compact class has bounded degree. Bernstein approximation followed by rational rounding proves density in the continuous $[0,1]$-valued functions since the basis forms a partition of unity. Any two parameter sets fit strictly inside a larger member in the sense of proper inclusion.
+
+\textbf{From the sample to the selected law.}
+Let $q_r$ be the score quantile. The empirical retained set and $\{i:g_i\le q_r\}$ are nested almost surely. Their symmetric difference has size $|\sum_i{\bf1}_{g_i\le q_r}-\lfloor nr\rfloor|=o(n)$ almost surely by the strong law. The losses are bounded by one. For each fixed $k$, the losses are finite sums of monomials in $x,y$ with uniformly bounded coefficients. Applying the strong law to the truncated monomials and dividing by the retained fraction gives uniform convergence to
+\[
+ R_r(h)=\E[(h(X)-Y)^2\mid g(X,Y)\le q_r].
+\]
+Compactness and continuity therefore put every cluster point of empirical minimizers among the minimizers of $R_r$. This handles arbitrary tie-breaking among minimizers.
+\newpage
+\head{Where the counterexample stops}
+\textbf{Proof of Proposition \ref{counter}, continued.}
+For $0<r\le1/2$, $q_r=r$ and the event is $X\le r$ for both labels. Writing $u=h-1/2$, we obtain
+\[
+ R_r(h)=\tfrac14+r^{-1}\int_0^r u(x)^2\,dx,\qquad
+ R(h)=\tfrac14+\int_0^1 u(x)^2\,dx .
+\]
+Every selected optimum agrees with $1/2$ on an interval. A polynomial vanishing there vanishes everywhere. Thus all cluster points attain full optimal risk. This proves validity for every fixed $k,r$ in the stated range. Yet $R_{1/4}(x)=19/48$ and $R(x)=1/3$ for the identity predictor. The consistency claim in Theorem 1 of \cite{ayed} survives this test.
+
+At $r=3/4$ the cutoff is $5/6$. The two label-specific right endpoints are $a=5/6$ for zero and $b=2/3$ for one, with $a+b=2r$. Among constant predictors, the selected optimum is $b/(2r)=4/9$. It improves on $1/2$ by $(1/2-4/9)^2=1/324$. For any predictor,
+\[
+ 2r\{R_r(h)-R_r(1/2)\}
+ =\int_0^a u^2+\int_0^b u^2+\int_b^a u .
+\]
+Every selected optimum does at least as well as $4/9$. Dropping the nonnegative terms and applying Cauchy--Schwarz on $[b,a]$ yields
+\[
+ R(h)-\tfrac14\ \ge\ \frac{(2r/324)^2}{a-b}=\frac1{7776}.
+\]
+The same lower bound holds for the almost sure limit inferior of the empirical minimizers' full excess risk by the cluster-point argument. \hfill$\square$
+
+\textbf{An exact diagnostic.}
+For the full class of degree-at-most-$k$ polynomials valued in $[0,1]$ with the same fair labels, let $D$ denote selection at a fixed population quantile of positive mass. The constant $1/2$ minimizes selected risk exactly when
+\[
+ \E[(Y-1/2)X^j{\bf1}_D]=0,\qquad 0\le j\le k .
+\]
+Necessity follows by perturbing the constant in both directions by small multiples of $x^j$. Sufficiency follows by expanding the square. Positive selected mass and absolute continuity of $X$ ensure uniqueness as a function. A label difference somewhere in the score gives no guarantee of a nonzero moment at each lower quantile.
+
+\textbf{Scope.}
+A single bad fraction remains possible, as the calculation shows. This example does not address other versions of the paper or all neural architectures. The order of limits matters. Polynomial identification on each fixed interval gives no uniform conditioning as that interval shrinks. We now study shrinking intervals under a separate, label-blind observation model. From here on, consistency means vanishing minimax excess risk.
+
+
+\newpage
+\head{The experiment and a finite-sample bound}
+Let $(U_i,Z_i,Y_i)$ be independent copies. $U$ is uniform on $[0,1]$, obtained if desired by applying the population distribution function to a continuous score. $Z\in\mathbb R^d$ satisfies $\|Z\|_2\le1$. The joint design law is fixed independently of the parameter. Given $U,Z$, the label has law
+\[
+ Y\sim\operatorname{Bernoulli}(1/2+Z^\top\beta),\qquad \|\beta\|_2\le1/4.
+\]
+We see all $n$ designs and exactly the labels with the $m$ smallest scores, $1\le m<n$. There is no leakage of hidden labels through the scores. Put
+\[
+ M(u)=\E[ZZ^\top\mid U=u],\quad A(t)=\int_0^t M(u)\,du,\quad
+ \Sigma=A(1)\succ0,\quad B(t)=\frac mt A(t).
+\]
+The excess risk on a fresh draw is squared error relative to the conditional mean. For a coefficient estimate this gives the minimax criterion
+\[
+ \R_{n,m}=\inf_{\widehat\beta}\sup_{\|\beta\|\le1/4}
+ \E_\beta\|\widehat\beta-\beta\|_\Sigma^2,\qquad
+ \|v\|_\Sigma^2=v^\top\Sigma v .
+\]
+Allowing arbitrary predictors gives the same value for a fixed known design law. Orthogonal projection of a centered predictor onto the span of the coordinates of $Z$ cannot increase error. Conversely, one can clip a linear prediction to $[0,1]$.
+
+\begin{theorem}[Risk at a random cutoff]\label{risk}
+Let $T=U_{(m+1)}$ and $\Psi(H)=\tr[\Sigma(I+H)^{-1}]$. Then
+\[
+ \boxed{\quad\frac{1}{16\pi^2d}\E\Psi(B(T))\ \le\ \R_{n,m}\
+ \le\ 2\E\Psi(B(T)),\qquad T\sim{\rm Beta}(m+1,n-m).\quad}
+\]
+The upper bound uses a single ridge estimator independent of the design law.
+\end{theorem}
+\begin{proof}\renewcommand{\qedsymbol}{}
+The event $T\le t$ is that at least $m+1$ scores lie below $t$, giving the beta law by differentiation. Given $T=t$, the lower $m$ observations in random order are independent draws conditional on $U<t$. Indeed the ordered uniform density is constant on its simplex, which factors into two simplices at $t$. The marks $Z$ retain their conditional kernels. In particular, for the retained design matrix $X$ with rows $Z_i^\top$ and $S=X^\top X$, $\E[S\mid T=t]=B(t)$.
+
+Write $G=(I+S)^{-1}$ and use $\widehat\beta=GX^\top(Y-\tfrac12{\bf1})$ with retained responses. Given the designs, the error second moment is bounded in positive semidefinite order by
+\[
+ G(\beta\beta^\top+S/4)G\preceq G .
+\]
+This includes both shrinkage bias and conditional response variance.
+\end{proof}
+\vspace{-5pt}
+{\small\itshape The proof continues on the next page.}
+\newpage
+\head{A common prior and an inward quantile test}
+\textbf{Proof of Theorem \ref{risk}, continued.}
+Fix $T=t$, abbreviate $B=B(t)$, and set $h=(I+B)^{-1}v$ for any deterministic $v$. Completing the square gives
+\[
+ v^\top Gv=\min_{a\in\mathbb R^m}\{\|v-X^\top a\|^2+\|a\|^2\}.
+\]
+Test $a=Xh$. Since $v-Bh=h$, the conditional expected value of this trial objective is
+\[
+ \|h\|^2+\E[\|(S-B)h\|^2\mid T=t]+h^\top Bh
+ \le \|h\|^2+2h^\top Bh\le 2v^\top(I+B)^{-1}v.
+\]
+The variance bound sums independent centered terms and uses $\|ZZ^\top h\|^2\le(Z^\top h)^2$. Taking the trace against $\Sigma$ proves the upper bound.
+
+For the lower bound, choose the same independent product prior for every $t$, with marginal density $b^{-1}\cos^2(\pi x/(2b))$ on $[-b,b]$, $b=1/(4\sqrt d)$. Its support lies in the parameter ball. Its marginal score is $-(\pi/b)\tan(\pi x/(2b))$ with second moment $\pi^2/b^2$. Conditional on $T=t$, let $s$ be the gradient in $\beta$ of the log joint prior and data density relative to the design law and counting measure for the labels. The designs carry no score. The likelihood score has conditional mean zero, so for $p_i=1/2+Z_i^\top\beta$,
+\[
+ J_t=\E[ss^\top\mid T=t]=16\pi^2d I+
+ \E\left[\sum_{i\ {\rm retained}}\frac{Z_iZ_i^\top}{p_i(1-p_i)}\,\middle|\,T=t\right]
+ \preceq 16\pi^2d(I+B).
+\]
+Integration by parts, using the zero boundary density, gives $\E[(\widehat\beta-\beta)s^\top\mid T=t]=I$. Expanding the second moment of $\widehat\beta-\beta-J_t^{-1}s$ yields the van Trees bound $J_t^{-1}$ on the error second moment. Tracing and averaging over $t$ lower-bounds the worst risk by this single prior's average risk. This avoids choosing a different adversary after observing the cutoff. \hfill$\square$
+
+\begin{cor}[Inward quantile criterion]\label{crit}
+Fix the design and dimension. Let $m\to\infty$, $r=m/n\to0$ and $w=\sqrt m/n$. Then
+\[
+ \R_{n,m}\to0\quad\Longleftrightarrow\quad
+ \lambda_{\min}\{nA(r-cw)\}\to\infty\quad\text{for every fixed }c>0.
+\]
+\end{cor}
+\begin{proof}
+The binomial representation and triangular-array central limit theorem give $(T-r)/w\Rightarrow N(0,1)$ since the count at $r+xw$ has mean $m+x\sqrt m$ and variance asymptotic to $m$. On $[r-cw,2r]$, $B(T)\succeq nA(r-cw)/2$. Outside, $\Psi\le\tr\Sigma$. Take the limit superior and then $c\to\infty$. Conversely, on $[r/2,r-cw]$, of limiting probability $\Phi(-c)>0$, $B(T)\preceq2nA(r-cw)$. If the minimum eigenvalue stays bounded along a subsequence, $\Psi$ is bounded below there by a positive constant since $\Sigma\succ0$.
+\end{proof}
+\newpage
+\head{When is the nominal quantile reliable?}
+Define the deterministic approximation $D=\Psi(nA(r))$. Assume there is a version of the conditional moment matrix for which, uniformly in unit vectors $v$,
+\begin{equation}\label{holder}
+ h_v(u)=\sqrt{v^\top M(u)v},\qquad
+ |h_v(u)-h_v(s)|\le L|u-s|^\alpha,\qquad 0<\alpha\le1 .
+\end{equation}
+For a scalar deterministic feature this concerns its absolute magnitude. It is a condition on root second moments in score-quantile coordinates.
+
+\begin{theorem}[Uniform cutoff comparison]\label{smooth}
+For $m\ge 4$ and $r\le1/4$, there are constants $c_d,C>0$, with $C$ absolute, such that under \eqref{holder}
+\[
+ c_d D\ \le\ \R_{n,m}\ \le\
+ C\bigl(1+L^2 n w^{1+2\alpha}\bigr) D,\qquad
+ n w^{1+2\alpha}=r^{2\alpha}m^{1/2-\alpha}.
+\]
+The lower bound needs no smoothness. For fixed $d,L$ and $\alpha\ge1/2$, the two risks are comparable uniformly over all vanishing retention schedules.
+\end{theorem}
+\begin{proof}
+On $r/2\le T\le r$, $B(T)\preceq2nA(r)$. The event probability is bounded below uniformly. To see this, any sequence with $m\to\infty$ has a subsequence with $r$ converging in $[0,1/4]$, and the binomial central limit theorem gives probability tending to $1/2$. With bounded $m$, pass to fixed $m$ and either fixed $n$ or $n\to\infty$. The former probability is positive and in the latter case $nT$ converges to a gamma variable of shape $m+1$ and unit rate by the Poisson limit. Theorem \ref{risk} now gives the lower bound.
+
+For $r/2\le t\le r$ put $\delta=r-t$. On $[t,r]$,
+$h_v(s)^2\le2h_v(s-\delta)^2+2L^2\delta^{2\alpha}$.
+The translated interval lies in $[0,t]$. Integration in every direction gives
+\[
+ nA(r)\preceq 3nA(t)+2L^2 n\delta^{1+2\alpha}I
+ \preceq 3B(t)+2L^2 n\delta^{1+2\alpha}I.
+\]
+Adding $I$ and reversing order under inversion yields
+$\Psi(B(t))\le(3+2L^2n\delta^{1+2\alpha})D$.
+On $[r,2r]$ we have $B(t)\succeq nA(r)/2$.
+
+For $0<x<r$, a binomial upper-tail Chernoff bound gives
+$\pr(T<r-x)\le\exp[-x^2/(2w^2)]$
+by comparing the count of mean $m-nx$ with $m$. Tail integration gives $\E[(r-T)_+^{1+2\alpha}]\le C_0 w^{1+2\alpha}$ uniformly for $1<1+2\alpha\le3$. The probability outside $[r/2,2r]$ is at most $2e^{-m/8}$ by the same bound and the lower-tail bound at mean $2m$. Its contribution is at most $2e^{-m/8}\tr\Sigma\le2e^{-m/8}(1+m)D$, since $nA(r)\preceq mI$. Apply Theorem \ref{risk}.
+\end{proof}
+
+
+\newpage
+\head{Sharpness with a single fixed distribution}
+\begin{theorem}[Failure below one half]\label{sharp}
+For each $0<\alpha<1/2$, there is one fixed scalar design satisfying \eqref{holder} with $L=1$, and a sequence $m_j\to\infty$, $r_j=m_j/n_j\to0$, for which
+\[
+ D_j\to0,\qquad \liminf_j\R_{n_j,m_j}>0,\qquad
+ \R_{n_j,m_j}/D_j\ \gtrsim_\alpha\ 1+n_jw_j^{1+2\alpha}.
+\]
+Thus the growing factor in Theorem \ref{smooth} can be necessary even without changing the design between experiments.
+\end{theorem}
+\begin{proof}
+Pick $0<b<1/(4\alpha)-1/2$, let $n_j=\lceil m_j^{1+b}\rceil$, and write $w_j=\sqrt{m_j}/n_j$. Then
+$n_jw_j^{1+2\alpha}\sim m_j^{1/2-\alpha-2\alpha b}\to\infty$.
+Choose integers $m_j\ge16$ recursively so $r_1<1/4$, $r_{j+1}<r_j/4$ and $n_jr_{j+1}\le2^{-j}$. This is possible since the next fraction can be arbitrarily small. Define the open set and scalar feature
+\[
+ O=(1/2,1)\ \cup\ \bigcup_{j\ge1}(r_j-w_j,r_j),\qquad
+ Z=\phi(U),\quad\phi(u)=\operatorname{dist}(u,\mathbb R\setminus O)^\alpha.
+\]
+Distance is 1-Lipschitz, and $|x^\alpha-y^\alpha|\le|x-y|^\alpha$ for nonnegative arguments. The feature is bounded by one. The first interval fixes $\Sigma>0$. Each narrow interval contributes
+\[
+ n_j\int_{r_j-w_j}^{r_j}\phi(u)^2\,du
+ =2n_j\int_0^{w_j/2}s^{2\alpha}\,ds
+ =\frac{2^{-2\alpha}}{1+2\alpha}n_jw_j^{1+2\alpha}
+\]
+to nominal information, forcing $D_j=\Sigma/(1+n_j A(r_j))\to0$.
+
+On $r_j/2\le T\le r_j-w_j$ the selected region misses that entire interval. All earlier, larger intervals are above the cutoff. All smaller intervals lie below $r_{j+1}$. Hence $B(T)\le2n_jr_{j+1}\to0$ on an event of probability tending to $\Phi(-1)$. Theorem \ref{risk} proves both conclusions.
+\end{proof}
+
+\textbf{A direct lower bound.}
+With probability at least $\pr(T\le r_j-w_j)-n_jr_{j+1}$ the cutoff misses the current interval and no design falls below $r_{j+1}$. Every observed label then has mean $1/2$ for either $\beta=\pm1/4$. Averaging squared error for these two parameters gives at least $\Sigma/16$ on this event. In particular
+\[
+ \liminf_j\R_{n_j,m_j}\ \ge\ \Sigma\,\Phi(-1)/16 .
+\]
+The loss of information persists even for an estimator that sees every discarded covariate.
+
+\begin{cor}[Schedule characterization]
+Fix $0<\alpha\le1$. Along any prescribed schedule with $m\to\infty$ and $r\to0$, the ratio $\R_{n,m}/D$ stays bounded for every fixed scalar design satisfying \eqref{holder} with $L=1$ and $\Sigma>0$ if and only if $r^{2\alpha}m^{1/2-\alpha}=O(1)$.
+\end{cor}
+\begin{proof}
+Sufficiency follows from Theorem \ref{smooth}. If the factor is unbounded, select a subsequence along which it diverges, then thin it recursively to meet the two spacing conditions above. The same fixed construction gives a divergent ratio on that subsequence. The design may depend on the prescribed schedule.
+\end{proof}
+\newpage
+\head{Rates, numerical checks and interpretation}
+\textbf{A regular example.}
+For $Z=U^k$, integer $k\ge1$, $\Sigma=1/(2k+1)$ and $n A(r)=m r^{2k}/(2k+1)$. Theorem \ref{smooth} gives
+\[
+ \R_{n,m}\asymp_k (1+m r^{2k})^{-1}.
+\]
+For $m=\lfloor n^\gamma\rfloor$, $0<\gamma<1$, learning is consistent precisely when $\gamma>2k/(2k+1)$. Even an increasing label budget can fail if the selected observations become insensitive to the parameter. Here the nominal calculation is reliable.
+
+\textbf{Checking the boundary event.}
+For $\alpha=0.1$ and $n=m^2$, the nominal information contributed by the interval $(r-w,r)$ grows as $2^{-0.2}m^{0.2}/1.2$. Its complete exclusion is guaranteed when $T\le r-w$. We calculate this probability by the binomial identity
+\[
+ \pr(T\le r-w)=\sum_{\ell=m+1}^n {n\choose\ell}(r-w)^\ell(1-r+w)^{n-\ell}.
+\]
+\begin{center}
+\begin{tabular}{rrrr}
+\toprule
+Labels $m$ & Pool $n$ & Interval information & $\pr(T\le r-w)$\\
+\midrule
+64 & 4,096 & 1.6667 & 0.12753\\
+256 & 65,536 & 2.1992 & 0.14326\\
+1,024 & 1,048,576 & 2.9018 & 0.15102\\
+4,096 & 16,777,216 & 3.8290 & 0.15486\\
+16,384 & 268,435,456 & 5.0524 & 0.15676\\
+\bottomrule
+\end{tabular}
+\end{center}
+{\small\textbf{Table 1.} Each row checks one interval. The rows do not implement the recursive spacing of Theorem \ref{sharp}. Values are analytic probabilities evaluated numerically. The last column approaches $\Phi(-1)\simeq0.15866$. No training runs enter this table.}
+
+\textbf{A safeguard with an explicit price.}
+Suppose we purchase $e$ additional independent labels from fresh population draws with their designs. Conditional on $T$, the rows remain independent. The variance calculation and prior argument in Theorem \ref{risk} apply verbatim with $B(T)+e\Sigma$. Hence
+\[
+ \R_{n,m,e}\le 2\tr[\Sigma(I+e\Sigma)^{-1}]\le 2d/e\qquad(e>0).
+\]
+In the fixed example, on the event used in Theorem \ref{sharp}, the lower bound is of order at least $(1+e)^{-1}$ for fixed $\Sigma>0$. A diverging exploration budget restores consistency there and can be $o(m)$. These extra observations have a cost. Drawing them from the rejected pool would require a different conditional law.
+
+
+\newpage
+\head{Relation to earlier results and limitations}
+\textbf{Pruning.}
+Sorscher et al.\ \cite{sorscher} study how the quality of ranking affects scaling. Ayed and Hayou \cite{ayed} analyze limiting selected distributions at fixed fractions. Kolossov et al.\ \cite{kol} and Dohmatob \cite{doh} analyze selection in high-dimensional models. Our estimand isolates a finite-pool effect with fixed dimension, exact count and an exogenous score. Even with a perfectly observed score and a correctly specified regression, the boundary can miss a direction of information.
+
+\textbf{Random designs.}
+Mourtada \cite{mou} connects least-squares risk to small sample-covariance eigenvalues. Pathak et al.\ \cite{path} give sharp minimax theory for random linear observations with elliptical constraints. The inverse-information viewpoint and Bayesian information inequality are established tools. Theorem \ref{risk} specializes this perspective to binary labels and reduces the random design calculation to a scalar beta average. Portier \cite{port} studies random neighborhoods in nearest-neighbor processes. Our issue is relative error in a potentially near-singular inverse as the neighborhood shrinks.
+
+\textbf{Design and shift.}
+Information-based subsampling \cite{iboss,reuter} deliberately chooses informative observations. Covariate-shift minimax theory \cite{zam} analyzes how training coverage affects prediction elsewhere. Here a prescribed ranking fixes the selected region, and sampling variability moves its endpoint. The candidate contribution is the inward criterion and the sharp uniform regularity threshold for replacing this endpoint. A targeted literature review cannot establish priority.
+
+\textbf{Limits and outlook.}
+The exponent is a worst-case guarantee. Many rough profiles can still admit a deterministic approximation. The lower constant depends on dimension. Learned scores, label-dependent selection in the shrinking regime, misspecification and changing network features are open extensions. The results do not imply a GPU speedup. A useful empirical test would compare the smallest information eigenvalue at the nominal and inward cutoffs, then measure time to a prespecified validation loss including ranking costs and missed targets.
+
+\begingroup\small
+\renewcommand{\refname}{\color{ink}References and reproducibility}
+\begin{thebibliography}{10}
+\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+\bibitem{ayed} F. Ayed and S. Hayou. \href{https://arxiv.org/pdf/2302.06960v3}{Data pruning and neural scaling laws: fundamental limitations of score-based algorithms}. TMLR, 2023. Audit of arXiv v3, p.~8 and Appendix A.4.
+\bibitem{sorscher} B. Sorscher et al. \href{https://arxiv.org/abs/2206.14486}{Beyond neural scaling laws: beating power law scaling via data pruning}. 2022.
+\bibitem{kol} G. Kolossov, A. Montanari and P. Tandon. \href{https://arxiv.org/abs/2309.14563}{Towards a statistical theory of data selection under weak supervision}. 2023.
+\bibitem{doh} E. Dohmatob. \href{https://arxiv.org/abs/2610.21201}{Hard Way, The Only Way: Provable Merits of Training on Hardest Examples}. 2026.
+\bibitem{mou} J. Mourtada. \href{https://arxiv.org/abs/1912.10754}{Exact minimax risk for linear least squares, and the lower tail of sample covariance matrices}. 2019.
+\bibitem{path} R. Pathak, M. J. Wainwright and L. Xiao. \href{https://arxiv.org/abs/2303.12613}{Noisy recovery from random linear observations: Sharp minimax rates under elliptical constraints}. Annals of Statistics, 2024.
+\bibitem{port} F. Portier. \href{https://arxiv.org/abs/2110.15083}{Nearest neighbor empirical processes}. 2021.
+\bibitem{iboss} H. Wang, M. Yang and J. Stufken. \href{https://arxiv.org/abs/1710.10382}{Information-Based Optimal Subdata Selection for Big Data Linear Regression}. 2017.
+\bibitem{reuter} T. Reuter and R. Schwabe. \href{https://arxiv.org/abs/2301.03295}{Optimal Subsampling Design for Polynomial Regression in one Covariate}. 2023.
+\bibitem{zam} P. Zamolodtchikov. \href{https://arxiv.org/abs/2603.05897}{A Minimax Theory of Nonparametric Regression Under Covariate Shift}. 2026.
+\end{thebibliography}
+\endgroup
+{\footnotesize\color{sea} Run \texttt{python paper\_checks.py} for the arithmetic and Table 1. AI-assisted draft, pending author review and independent peer review. Dates for preprints refer to first posting.}
+\end{document}
